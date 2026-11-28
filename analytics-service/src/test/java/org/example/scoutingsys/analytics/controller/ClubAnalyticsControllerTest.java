@@ -2,7 +2,9 @@ package org.example.scoutingsys.analytics.controller;
 
 import org.example.scoutingsys.analytics.dto.ClubDossierDto;
 import org.example.scoutingsys.analytics.dto.ClubFinancialAnalyticsDto;
+import org.example.scoutingsys.analytics.dto.ClubInfoDto;
 import org.example.scoutingsys.analytics.service.ClubAnalyticsService;
+import org.example.scoutingsys.analytics.service.ClubInfoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +27,9 @@ class ClubAnalyticsControllerTest {
     @Mock
     private ClubAnalyticsService clubAnalyticsService;
 
+    @Mock
+    private ClubInfoService clubInfoService;
+
     @InjectMocks
     private ClubAnalyticsController clubAnalyticsController;
 
@@ -46,6 +51,18 @@ class ClubAnalyticsControllerTest {
         assertEquals("DOSSIER_READY", response.getBody().getStatus());
         assertEquals(BigDecimal.valueOf(60_000_000), response.getBody().getTotalSquadValuation());
         verify(clubAnalyticsService, times(1)).generateClubDossier(clubId);
+    }
+
+    @Test
+    @DisplayName("Дані клубу повертаються через сервіс пошуку")
+    void getClubInfo_shouldReturnClubInfo() {
+        ClubInfoDto expected = new ClubInfoDto(1L, "Dynamo", 2L);
+        when(clubInfoService.getClubInfo(1L)).thenReturn(expected);
+
+        ClubInfoDto response = clubAnalyticsController.getClubInfo(1L);
+
+        assertEquals(expected, response);
+        verify(clubInfoService).getClubInfo(1L);
     }
 
     @Test

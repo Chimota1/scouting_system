@@ -57,6 +57,7 @@ public class ClubService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public ClubDto getById(Long id) {
         Club club = clubRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(

@@ -11,7 +11,13 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class ClubDossierDto {
     private Long clubId;
+    private String clubName;
     private BigDecimal totalSquadValuation;
     private ClubFinancialAnalyticsDto financialAnalytics;
     private String status;
+
+    public ClubDossierDto(Long clubId, BigDecimal totalSquadValuation,
+                          ClubFinancialAnalyticsDto financialAnalytics, String status) {
+        this(clubId, null, totalSquadValuation, financialAnalytics, status);
+    }
 }

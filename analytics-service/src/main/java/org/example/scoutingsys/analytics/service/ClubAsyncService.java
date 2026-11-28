@@ -20,11 +20,11 @@ public class ClubAsyncService {
     private final AtomicReference<String> lastSquadValuationThread = new AtomicReference<>();
 
     @Async(AsyncConfig.SCOUTING_EXECUTOR)
-    public void notifyClubBoard(Long clubId, String boardEmail) {
+    public void notifyClubBoard(Long clubId, String clubName, String boardEmail) {
         String threadName = Thread.currentThread().getName();
         lastBoardNotificationThread.set(threadName);
-        log.info("[Club-Async-Notify] Sending board alert for club {} to {} on thread {}",
-                clubId, boardEmail, threadName);
+        log.info("[Club-Async-Notify] Sending board alert for {} (ID {}) to {} on thread {}",
+                clubName, clubId, boardEmail, threadName);
 
         simulateDelay(200);
 
@@ -32,7 +32,7 @@ public class ClubAsyncService {
             throw new IllegalStateException("SMTP board delivery failed for email: " + boardEmail);
         }
 
-        log.info("[Club-Async-Notify] Board alert delivered successfully for club {}", clubId);
+        log.info("[Club-Async-Notify] Board alert delivered successfully for {} (ID {})", clubName, clubId);
     }
 
     @Async(AsyncConfig.SCOUTING_EXECUTOR)
@@ -73,10 +73,12 @@ public class ClubAsyncService {
     }
 
     @Async(AsyncConfig.LIMITED_EXECUTOR)
-    public CompletableFuture<String> runBatchFinancialAudit(Long clubId, long sleepMillis) {
-        log.info("[Club-Async-Limited] Running audit for club {} on thread {}", clubId, Thread.currentThread().getName());
+    public CompletableFuture<String> runBatchFinancialAudit(Long clubId, long leagueId, long sleepMillis) {
+        log.info("[Club-Async-Limited] Running audit for club {} in league {} on thread {}",
+                clubId, leagueId, Thread.currentThread().getName());
         simulateDelay(sleepMillis);
-        return CompletableFuture.completedFuture("Club " + clubId + " audit finished");
+        return CompletableFuture.completedFuture(
+                "Audit for club " + clubId + " in league " + leagueId + " finished");
     }
 
     private void simulateDelay(long millis) {

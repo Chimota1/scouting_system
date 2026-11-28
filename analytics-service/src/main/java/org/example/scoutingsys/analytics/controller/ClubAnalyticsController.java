@@ -1,10 +1,12 @@
 package org.example.scoutingsys.analytics.controller;
 
 import org.example.scoutingsys.analytics.dto.ClubDossierDto;
+import org.example.scoutingsys.analytics.dto.ClubInfoDto;
 import org.example.scoutingsys.analytics.dto.ServiceStatusDto;
-import org.example.scoutingsys.analytics.service.ClubAnalyticsService;
-import org.example.scoutingsys.analytics.messaging.ClubEventConsumer;
 import org.example.scoutingsys.analytics.messaging.ClubChangedEvent;
+import org.example.scoutingsys.analytics.messaging.ClubEventConsumer;
+import org.example.scoutingsys.analytics.service.ClubAnalyticsService;
+import org.example.scoutingsys.analytics.service.ClubInfoService;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,11 +16,14 @@ import org.springframework.web.bind.annotation.*;
 public class ClubAnalyticsController {
 
     private final ClubAnalyticsService clubAnalyticsService;
+    private final ClubInfoService clubInfoService;
     private final ClubEventConsumer clubEventConsumer;
 
     public ClubAnalyticsController(ClubAnalyticsService clubAnalyticsService,
+                                   ClubInfoService clubInfoService,
                                    ClubEventConsumer clubEventConsumer) {
         this.clubAnalyticsService = clubAnalyticsService;
+        this.clubInfoService = clubInfoService;
         this.clubEventConsumer = clubEventConsumer;
     }
 
@@ -31,6 +36,11 @@ public class ClubAnalyticsController {
     public ResponseEntity<ClubDossierDto> getClubDossier(@PathVariable Long id) {
         ClubDossierDto dossier = clubAnalyticsService.generateClubDossier(id).join();
         return ResponseEntity.ok(dossier);
+    }
+
+    @GetMapping("/{id}/info")
+    public ClubInfoDto getClubInfo(@PathVariable Long id) {
+        return clubInfoService.getClubInfo(id);
     }
 
     @PostMapping("/{id}/notify-board")

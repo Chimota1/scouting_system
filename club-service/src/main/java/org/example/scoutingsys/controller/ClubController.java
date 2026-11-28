@@ -33,6 +33,11 @@ public class ClubController {
         return ResponseEntity.ok(service.getById(id));
     }
 
+    @GetMapping("/internal/{id}")
+    public ResponseEntity<ClubDto> getByIdForInterservice(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('admin')")
     public ResponseEntity<ClubDto> create(

@@ -2,6 +2,8 @@ package org.example.scoutingsys.analytics.service;
 
 import org.example.scoutingsys.analytics.dto.ClubDossierDto;
 import org.example.scoutingsys.analytics.dto.ClubFinancialAnalyticsDto;
+import org.example.scoutingsys.analytics.port.ClubLeagueLookup;
+import org.example.scoutingsys.analytics.port.ClubNameLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.task.TaskRejectedException;
@@ -18,18 +20,26 @@ public class ClubAnalyticsService {
     private static final Logger log = LoggerFactory.getLogger(ClubAnalyticsService.class);
 
     private final ClubAsyncService clubAsyncService;
+    private final ClubNameLookup clubNameLookup;
+    private final ClubLeagueLookup clubLeagueLookup;
 
-    public ClubAnalyticsService(ClubAsyncService clubAsyncService) {
+    public ClubAnalyticsService(ClubAsyncService clubAsyncService,
+                                ClubNameLookup clubNameLookup,
+                                ClubLeagueLookup clubLeagueLookup) {
         this.clubAsyncService = clubAsyncService;
+        this.clubNameLookup = clubNameLookup;
+        this.clubLeagueLookup = clubLeagueLookup;
     }
 
     public void notifyBoard(Long clubId, String boardEmail) {
-        clubAsyncService.notifyClubBoard(clubId, boardEmail);
+        String clubName = clubNameLookup.getClubName(clubId);
+        clubAsyncService.notifyClubBoard(clubId, clubName, boardEmail);
     }
 
 
     public CompletableFuture<ClubDossierDto> generateClubDossier(Long clubId) {
         log.info("Starting parallel dossier generation for club {}", clubId);
+        String clubName = clubNameLookup.getClubName(clubId);
 
         CompletableFuture<BigDecimal> valuationFuture = clubAsyncService.fetchSquadMarketValuation(clubId)
                 .exceptionally(ex -> {
@@ -45,6 +55,7 @@ public class ClubAnalyticsService {
                     valuation, ffpAnalytics.getFinancialFairPlayScore(), clubId);
             return new ClubDossierDto(
                     clubId,
+                    clubName,
                     valuation,
                     ffpAnalytics,
                     "DOSSIER_READY"
@@ -62,8 +73,9 @@ public class ClubAnalyticsService {
     }
 
     public String runAuditOnLimitedPool(Long clubId, long sleepMillis) {
+        long leagueId = clubLeagueLookup.getLeagueId(clubId);
         try {
-            return clubAsyncService.runBatchFinancialAudit(clubId, sleepMillis).join();
+            return clubAsyncService.runBatchFinancialAudit(clubId, leagueId, sleepMillis).join();
         } catch (TaskRejectedException ex) {
             log.warn("Immediate TaskRejectedException for club {}: {}", clubId, ex.getMessage());
             return "Club audit queue is full, please try again later";

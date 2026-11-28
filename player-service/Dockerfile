@@ -1,6 +1,7 @@
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
 COPY pom.xml .
+COPY grpc-contract grpc-contract
 COPY club-service club-service
 COPY player-service player-service
 COPY analytics-service analytics-service

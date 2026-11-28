@@ -8,3 +8,15 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
 server:
   port: 8083
+club-service:
+  client:
+    adapter: ${CLUB_SERVICE_CLIENT_ADAPTER:grpc}
+    rest-url: ${CLUB_SERVICE_REST_URL:http://localhost:8081}
+    connect-timeout-ms: ${CLUB_SERVICE_HTTP_CONNECT_TIMEOUT_MS:500}
+    read-timeout-ms: ${CLUB_SERVICE_HTTP_READ_TIMEOUT_MS:1000}
+grpc:
+  client:
+    club-service:
+      host: ${CLUB_SERVICE_GRPC_HOST:localhost}
+      port: ${CLUB_SERVICE_GRPC_PORT:9091}
+      deadline-ms: ${CLUB_SERVICE_GRPC_DEADLINE_MS:1500}

@@ -2,6 +2,8 @@ package org.example.scoutingsys.analytics.service;
 
 import org.example.scoutingsys.analytics.dto.ClubDossierDto;
 import org.example.scoutingsys.analytics.dto.ClubFinancialAnalyticsDto;
+import org.example.scoutingsys.analytics.port.ClubLeagueLookup;
+import org.example.scoutingsys.analytics.port.ClubNameLookup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +24,12 @@ class ClubAnalyticsServiceTest {
     @Mock
     private ClubAsyncService clubAsyncService;
 
+    @Mock
+    private ClubNameLookup clubNameLookup;
+
+    @Mock
+    private ClubLeagueLookup clubLeagueLookup;
+
     @InjectMocks
     private ClubAnalyticsService clubAnalyticsService;
 
@@ -31,12 +39,14 @@ class ClubAnalyticsServiceTest {
         // Arrange
         Long clubId = 1L;
         String email = "board@dynamo.ua";
+        when(clubNameLookup.getClubName(clubId)).thenReturn("Dynamo");
 
         // Act
         clubAnalyticsService.notifyBoard(clubId, email);
 
         // Assert
-        verify(clubAsyncService, times(1)).notifyClubBoard(clubId, email);
+        verify(clubNameLookup).getClubName(clubId);
+        verify(clubAsyncService, times(1)).notifyClubBoard(clubId, "Dynamo", email);
     }
 
     @Test
@@ -49,6 +59,7 @@ class ClubAnalyticsServiceTest {
                 clubId, 85, "COMPLIANT", "Healthy ratio"
         );
 
+        when(clubNameLookup.getClubName(clubId)).thenReturn("Dynamo");
         when(clubAsyncService.fetchSquadMarketValuation(clubId))
                 .thenReturn(CompletableFuture.completedFuture(expectedValuation));
         when(clubAsyncService.evaluateFinancialFairPlay(clubId))
@@ -61,10 +72,12 @@ class ClubAnalyticsServiceTest {
         assertNotNull(dossier);
         assertEquals(clubId, dossier.getClubId());
         assertEquals("DOSSIER_READY", dossier.getStatus());
+        assertEquals("Dynamo", dossier.getClubName());
         assertEquals(expectedValuation, dossier.getTotalSquadValuation());
         assertEquals(expectedFfp, dossier.getFinancialAnalytics());
         verify(clubAsyncService, times(1)).fetchSquadMarketValuation(clubId);
         verify(clubAsyncService, times(1)).evaluateFinancialFairPlay(clubId);
+        verify(clubNameLookup).getClubName(clubId);
     }
 
     @Test
@@ -76,6 +89,7 @@ class ClubAnalyticsServiceTest {
                 clubId, 80, "COMPLIANT", "Normal"
         );
 
+        when(clubNameLookup.getClubName(clubId)).thenReturn("Club 999");
         when(clubAsyncService.fetchSquadMarketValuation(clubId))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("External API unavailable")));
         when(clubAsyncService.evaluateFinancialFairPlay(clubId))
@@ -130,15 +144,17 @@ class ClubAnalyticsServiceTest {
         // Arrange
         Long clubId = 1L;
         long sleepMillis = 200L;
-        when(clubAsyncService.runBatchFinancialAudit(clubId, sleepMillis))
-                .thenReturn(CompletableFuture.completedFuture("Club 1 audit finished"));
+        when(clubLeagueLookup.getLeagueId(clubId)).thenReturn(2L);
+        when(clubAsyncService.runBatchFinancialAudit(clubId, 2L, sleepMillis))
+                .thenReturn(CompletableFuture.completedFuture("Audit for club 1 in league 2 finished"));
 
         // Act
         String result = clubAnalyticsService.runAuditOnLimitedPool(clubId, sleepMillis);
 
         // Assert
-        assertEquals("Club 1 audit finished", result);
-        verify(clubAsyncService, times(1)).runBatchFinancialAudit(clubId, sleepMillis);
+        assertEquals("Audit for club 1 in league 2 finished", result);
+        verify(clubLeagueLookup).getLeagueId(clubId);
+        verify(clubAsyncService, times(1)).runBatchFinancialAudit(clubId, 2L, sleepMillis);
     }
 
     @Test
@@ -147,7 +163,8 @@ class ClubAnalyticsServiceTest {
         // Arrange
         Long clubId = 2L;
         long sleepMillis = 500L;
-        when(clubAsyncService.runBatchFinancialAudit(clubId, sleepMillis))
+        when(clubLeagueLookup.getLeagueId(clubId)).thenReturn(4L);
+        when(clubAsyncService.runBatchFinancialAudit(clubId, 4L, sleepMillis))
                 .thenThrow(new TaskRejectedException("Queue full"));
 
         // Act
@@ -155,6 +172,6 @@ class ClubAnalyticsServiceTest {
 
         // Assert
         assertEquals("Club audit queue is full, please try again later", result);
-        verify(clubAsyncService, times(1)).runBatchFinancialAudit(clubId, sleepMillis);
+        verify(clubAsyncService, times(1)).runBatchFinancialAudit(clubId, 4L, sleepMillis);
     }
 }
